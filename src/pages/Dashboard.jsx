@@ -1,25 +1,33 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchData } from '../api.js';
 import { buildAnalytics } from '../lib/analytics.js';
-import { fmtINR, fmtNum } from '../lib/format.js';
-import { BarChart, Donut, HBarList } from '../components/Charts.jsx';
-import Table from '../components/Table.jsx';
+import { fmtINR, fmtNum, fmtTime, summarizeDetails, parseJSON, toNumber } from '../lib/format.js';
+import { LineChart, Sparkline, Donut, HBarList } from '../components/Charts.jsx';
+import Calendar from '../components/Calendar.jsx';
 
 const RANGES = [7, 14, 30];
 
 const STATUS_COLORS = {
-  saved: '#34d399',
-  duplicate: '#fbbf24',
-  error: '#f87171',
-  cancelled: '#8b95b2',
-  unknown: '#5b6786',
+  saved: '#10b981',
+  duplicate: '#f59e0b',
+  error: '#ef4444',
+  cancelled: '#94a3b8',
+  unknown: '#cbd5e1',
 };
+
+const SHEET_COLOR = { Sales: '#3b5bdb', Payments: '#10b981', Customers: '#8b5cf6', Log: '#94a3b8' };
+
+function greeting() {
+  const h = new Date().getHours();
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  return 'Good evening';
+}
 
 function Skeleton() {
   return (
     <section className="page">
-      <h1>Admin Dashboard</h1>
-      <div className="card"><div className="skeleton" /><div className="skeleton" style={{ width: '60%' }} /></div>
+      <div className="card hero-skel"><div className="skeleton" /><div className="skeleton" style={{ width: '60%' }} /></div>
     </section>
   );
 }
@@ -38,83 +46,150 @@ export default function Dashboard() {
   if (error) return <div className="alert error">Data load nahi hua: {error}</div>;
   if (!a) return <Skeleton />;
 
-  const kpis = [
-    { label: 'Total entries', value: fmtNum(a.totalEntries), icon: '🧾', color: '#7c5cff' },
-    { label: 'Sales value', value: fmtINR(a.totalSales), icon: '📈', color: '#5b8cff' },
-    { label: 'Amount received', value: fmtINR(a.totalReceived), icon: '💰', color: '#34d399' },
-    { label: 'Saved / issues', value: `${fmtNum(a.savedCount)} / ${fmtNum(a.issueCount)}`, icon: '⚠️', color: '#fbbf24' },
-  ];
-
-  const statusParts = a.statusCounts.map((s) => ({
-    label: s.label,
-    value: s.value,
-    color: STATUS_COLORS[s.label] || STATUS_COLORS.unknown,
-  }));
-
+  const labels = a.series.map((s) => s.label);
+  const recent = (data.log || []).slice(-8).reverse();
   const sheetParts = [
-    { label: 'Sales', value: a.entriesBySheet[0].value, color: '#7c5cff' },
-    { label: 'Payments', value: a.entriesBySheet[1].value, color: '#22d3ee' },
-    { label: 'Customers', value: a.entriesBySheet[2].value, color: '#f472b6' },
+    { label: 'Sales', value: a.entriesBySheet[0].value, color: '#3b5bdb' },
+    { label: 'Payments', value: a.entriesBySheet[1].value, color: '#10b981' },
+    { label: 'Customers', value: a.entriesBySheet[2].value, color: '#8b5cf6' },
+  ];
+  const statusParts = a.statusCounts.map((s) => ({ label: s.label, value: s.value, color: STATUS_COLORS[s.label] || STATUS_COLORS.unknown }));
+
+  const kpis = [
+    { label: 'Total entries', value: fmtNum(a.totalEntries), sub: `${fmtNum(a.savedCount)} saved`, spark: a.series.map((s) => s.value), color: '#3b5bdb', icon: '🧾', tint: '#e8edff' },
+    { label: 'Sales value', value: fmtINR(a.totalSales), sub: 'Sales tab total', spark: a.dailySales, color: '#8b5cf6', icon: '📈', tint: '#f1e9ff' },
+    { label: 'Amount received', value: fmtINR(a.totalReceived), sub: 'Payments tab total', spark: a.dailyReceived, color: '#10b981', icon: '💰', tint: '#e3f8ef' },
+    { label: 'Issues', value: fmtNum(a.issueCount), sub: 'duplicate / error / cancel', spark: a.series.map((s) => s.value), color: '#f59e0b', icon: '⚠️', tint: '#fff4de' },
   ];
 
   return (
     <section className="page">
-      <div className="page-head">
+      <div className="hero">
         <div>
-          <h1>Admin Dashboard</h1>
-          <p className="lead">Sab entries ka live overview, sheet aur customer ke hisaab se.</p>
+          <p className="hero-greet">{greeting()} 👋</p>
+          <h1 className="hero-title">Entries ka <span>overview</span></h1>
+          <p className="lead">Aaj {fmtNum(a.todaySaved)} entries save hui. Sab kuch sheet se live aata hai.</p>
         </div>
-        <div className="seg">
-          {RANGES.map((r) => (
-            <button key={r} className={r === days ? 'active' : ''} onClick={() => setDays(r)}>
-              Last {r} days
-            </button>
-          ))}
+        <div className="hero-shapes" aria-hidden="true">
+          <span className="shape s1" /><span className="shape s2" /><span className="shape s3" />
         </div>
       </div>
 
-      <div className="stats">
+      <div className="kpi-row">
         {kpis.map((k, i) => (
-          <div key={k.label} className="card stat" style={{ '--c': k.color, animationDelay: `${i * 80}ms` }}>
-            <div className="stat-icon">{k.icon}</div>
-            <span>{k.label}</span>
-            <strong>{k.value}</strong>
+          <div key={k.label} className="card kpi" style={{ animationDelay: `${i * 80}ms` }}>
+            <div className="kpi-top">
+              <div className="kpi-icon" style={{ background: k.tint }}>{k.icon}</div>
+              <Sparkline values={k.spark} color={k.color} />
+            </div>
+            <span className="kpi-label">{k.label}</span>
+            <strong className="kpi-value">{k.value}</strong>
+            <small className="kpi-sub">{k.sub}</small>
           </div>
         ))}
       </div>
 
-      <div className="grid-2">
+      <div className="grid-main">
         <div className="card panel span-2">
           <div className="panel-head">
-            <h2>Entries per day</h2>
-            <span className="muted small">saved entries, last {days} din</span>
+            <div>
+              <h2>Sales vs received</h2>
+              <p className="muted small">Har din ka paisa, last {days} din</p>
+            </div>
+            <div className="panel-tools">
+              <span className="legend-dot" style={{ background: '#3b5bdb' }} /> <span className="muted small">Sales</span>
+              <span className="legend-dot" style={{ background: '#10b981' }} /> <span className="muted small">Received</span>
+              <select value={days} onChange={(e) => setDays(Number(e.target.value))} className="select" aria-label="Range">
+                {RANGES.map((r) => <option key={r} value={r}>Last {r} days</option>)}
+              </select>
+            </div>
           </div>
-          <BarChart data={a.series} color="#7c5cff" />
+          <LineChart
+            labels={labels}
+            series={[
+              { name: 'Sales', color: '#3b5bdb', values: a.dailySales },
+              { name: 'Received', color: '#10b981', values: a.dailyReceived },
+            ]}
+          />
         </div>
 
         <div className="card panel">
-          <div className="panel-head"><h2>Entries by sheet</h2></div>
-          <Donut parts={sheetParts} centerLabel="entries" centerValue={fmtNum(a.totalEntries)} />
-        </div>
-
-        <div className="card panel">
-          <div className="panel-head"><h2>Status</h2></div>
-          <Donut parts={statusParts.length ? statusParts : [{ label: 'none', value: 0, color: '#333' }]} centerLabel="log rows" centerValue={fmtNum(a.savedCount + a.issueCount)} />
-        </div>
-
-        <div className="card panel">
-          <div className="panel-head"><h2>Amount received by customer</h2></div>
-          <HBarList items={a.receivedByCustomer} color="#34d399" empty="Payments tab me abhi data nahi hai." />
-        </div>
-
-        <div className="card panel">
-          <div className="panel-head"><h2>Sales value by customer</h2></div>
-          <HBarList items={a.salesByCustomer} color="#7c5cff" empty="Sales tab me abhi data nahi hai." />
+          <div className="panel-head">
+            <h2>Latest entries</h2>
+          </div>
+          <ul className="upcoming">
+            {recent.length === 0 && <li className="muted">Abhi koi entry nahi hai.</li>}
+            {recent.slice(0, 5).map((r, i) => {
+              const d = parseJSON(r.Details);
+              const amount = toNumber(d.payment_amount ?? d.total_amount);
+              const color = SHEET_COLOR[r.Sheet] || '#94a3b8';
+              return (
+                <li key={i} className="up-item">
+                  <span className="up-dot" style={{ background: color }} />
+                  <div className="up-body">
+                    <b>{d.customer || r.Source || 'Entry'}</b>
+                    <small>{r.Sheet || '—'} · {fmtTime(r.Timestamp)}</small>
+                  </div>
+                  {amount > 0 && <span className="up-amount">{fmtINR(amount)}</span>}
+                </li>
+              );
+            })}
+          </ul>
         </div>
       </div>
 
-      <h2>Recent activity</h2>
-      <Table rows={(data.log || []).slice(-10).reverse()} />
+      <div className="grid-main">
+        <div className="card panel span-2">
+          <div className="panel-head">
+            <h2>Recent activity</h2>
+          </div>
+          <div className="table-wrap plain">
+            <table>
+              <thead>
+                <tr><th>Customer</th><th>Sheet</th><th>Summary</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                {recent.length === 0 && <tr><td colSpan={4} className="muted">Koi data nahi.</td></tr>}
+                {recent.map((r, i) => {
+                  const d = parseJSON(r.Details);
+                  return (
+                    <tr key={i}>
+                      <td><b>{d.customer || d['Customer Name'] || '—'}</b><small className="cell-sub">{fmtTime(r.Timestamp)}</small></td>
+                      <td><span className="sheet-pill" style={{ color: SHEET_COLOR[r.Sheet] || '#64748b' }}>{r.Sheet || '—'}</span></td>
+                      <td className="muted">{summarizeDetails(r.Details)}</td>
+                      <td><span className={`badge ${r.Status || 'unknown'}`}>{r.Status || 'unknown'}</span></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="card panel">
+          <div className="panel-head"><h2>Calendar</h2></div>
+          <Calendar activeDays={a.activeDays} />
+        </div>
+      </div>
+
+      <div className="grid-3">
+        <div className="card panel">
+          <div className="panel-head"><h2>Received by customer</h2></div>
+          <HBarList items={a.receivedByCustomer} color="#10b981" empty="Payments tab me abhi data nahi hai." />
+        </div>
+        <div className="card panel">
+          <div className="panel-head"><h2>Sales by customer</h2></div>
+          <HBarList items={a.salesByCustomer} color="#3b5bdb" empty="Sales tab me abhi data nahi hai." />
+        </div>
+        <div className="card panel">
+          <div className="panel-head"><h2>Entries by sheet</h2></div>
+          <Donut parts={sheetParts} centerLabel="entries" centerValue={fmtNum(a.totalEntries)} />
+          <div className="status-wrap">
+            <h3>Status</h3>
+            <Donut parts={statusParts.length ? statusParts : [{ label: 'none', value: 0, color: '#e2e8f0' }]} centerLabel="log rows" centerValue={fmtNum(a.savedCount + a.issueCount)} />
+          </div>
+        </div>
+      </div>
     </section>
   );
 }

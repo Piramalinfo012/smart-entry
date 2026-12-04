@@ -53,6 +53,31 @@ export function buildAnalytics(data, days = 14) {
 
   const statusCounts = countBy(log, (r) => r.Status || 'unknown');
 
+  // Money per day, using the sheet Date column (YYYY-MM-DD).
+  const dailySales = series.map(() => 0);
+  const dailyReceived = series.map(() => 0);
+  sales.forEach((r) => {
+    const i = index.get(String(r.Date || '').slice(0, 10));
+    if (i !== undefined) dailySales[i] += toNumber(r['Total Amount']);
+  });
+  payments.forEach((r) => {
+    const i = index.get(String(r.Date || '').slice(0, 10));
+    if (i !== undefined) dailyReceived[i] += toNumber(r['Amount Received']);
+  });
+
+  // Every day that has any entry, for the calendar.
+  const activeDays = new Set();
+  log.forEach((r) => {
+    if (r.Status === 'saved') {
+      const k = dayKey(r.Timestamp);
+      if (k) activeDays.add(k);
+    }
+  });
+  [...sales, ...payments].forEach((r) => {
+    const k = String(r.Date || '').slice(0, 10);
+    if (k) activeDays.add(k);
+  });
+
   return {
     totalEntries: sales.length + payments.length + customers.length,
     totalSales: sumOf(sales, 'Total Amount'),
@@ -60,6 +85,10 @@ export function buildAnalytics(data, days = 14) {
     savedCount: log.filter((r) => r.Status === 'saved').length,
     issueCount: log.filter((r) => r.Status && r.Status !== 'saved').length,
     series,
+    dailySales,
+    dailyReceived,
+    activeDays: [...activeDays],
+    todaySaved: series[series.length - 1].value,
     entriesBySheet: [
       { label: 'Sales', value: sales.length },
       { label: 'Payments', value: payments.length },
