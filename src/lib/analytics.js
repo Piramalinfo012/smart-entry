@@ -30,6 +30,9 @@ export function buildAnalytics(data, days = 14) {
   const sales = data.sales || [];
   const payments = data.payments || [];
   const customers = data.customers || [];
+  const purchases = data.purchases || [];
+  const expenses = data.expenses || [];
+  const production = data.production || [];
   const log = data.log || [];
 
   // Entries saved per local day for the last N days.
@@ -79,7 +82,9 @@ export function buildAnalytics(data, days = 14) {
   });
 
   return {
-    totalEntries: sales.length + payments.length + customers.length,
+    totalEntries: sales.length + payments.length + customers.length + purchases.length + expenses.length + production.length,
+    totalPurchases: sumOf(purchases, 'Total Amount'),
+    totalExpenses: sumOf(expenses, 'Amount'),
     totalSales: sumOf(sales, 'Total Amount'),
     totalReceived: sumOf(payments, 'Amount Received'),
     savedCount: log.filter((r) => r.Status === 'saved').length,
@@ -93,6 +98,9 @@ export function buildAnalytics(data, days = 14) {
       { label: 'Sales', value: sales.length },
       { label: 'Payments', value: payments.length },
       { label: 'Customers', value: customers.length },
+      { label: 'Purchases', value: purchases.length },
+      { label: 'Expenses', value: expenses.length },
+      { label: 'Production', value: production.length },
     ],
     receivedByCustomer: groupSum(payments, 'Customer', 'Amount Received').slice(0, 8),
     salesByCustomer: groupSum(sales, 'Customer', 'Total Amount').slice(0, 8),

@@ -15,7 +15,7 @@ const STATUS_COLORS = {
   unknown: '#cbd5e1',
 };
 
-const SHEET_COLOR = { Sales: '#3b5bdb', Payments: '#10b981', Customers: '#8b5cf6', Log: '#94a3b8' };
+const SHEET_COLOR = { Sales: '#3b5bdb', Payments: '#10b981', Customers: '#8b5cf6', Purchases: '#f59e0b', Expenses: '#ef4444', Production: '#06b6d4', Log: '#94a3b8' };
 
 function greeting() {
   const h = new Date().getHours();
@@ -48,18 +48,15 @@ export default function Dashboard() {
 
   const labels = a.series.map((s) => s.label);
   const recent = (data.log || []).slice(-8).reverse();
-  const sheetParts = [
-    { label: 'Sales', value: a.entriesBySheet[0].value, color: '#3b5bdb' },
-    { label: 'Payments', value: a.entriesBySheet[1].value, color: '#10b981' },
-    { label: 'Customers', value: a.entriesBySheet[2].value, color: '#8b5cf6' },
-  ];
+  const SHEET_COLORS = ['#3b5bdb', '#10b981', '#8b5cf6', '#f59e0b', '#ef4444', '#06b6d4'];
+  const sheetParts = a.entriesBySheet.map((s, i) => ({ label: s.label, value: s.value, color: SHEET_COLORS[i] }));
   const statusParts = a.statusCounts.map((s) => ({ label: s.label, value: s.value, color: STATUS_COLORS[s.label] || STATUS_COLORS.unknown }));
 
   const kpis = [
     { label: 'Total entries', value: fmtNum(a.totalEntries), sub: `${fmtNum(a.savedCount)} saved`, spark: a.series.map((s) => s.value), color: '#3b5bdb', icon: '🧾', tint: '#e8edff' },
     { label: 'Sales value', value: fmtINR(a.totalSales), sub: 'Sales tab total', spark: a.dailySales, color: '#8b5cf6', icon: '📈', tint: '#f1e9ff' },
     { label: 'Amount received', value: fmtINR(a.totalReceived), sub: 'Payments tab total', spark: a.dailyReceived, color: '#10b981', icon: '💰', tint: '#e3f8ef' },
-    { label: 'Issues', value: fmtNum(a.issueCount), sub: 'duplicate / error / cancel', spark: a.series.map((s) => s.value), color: '#f59e0b', icon: '⚠️', tint: '#fff4de' },
+    { label: 'Kharcha + kharidi', value: fmtINR(a.totalExpenses + a.totalPurchases), sub: `kharidi ${fmtINR(a.totalPurchases)} · kharcha ${fmtINR(a.totalExpenses)}`, spark: a.series.map((s) => s.value), color: '#f59e0b', icon: '🏭', tint: '#fff4de' },
   ];
 
   return (
@@ -127,7 +124,7 @@ export default function Dashboard() {
                 <li key={i} className="up-item">
                   <span className="up-dot" style={{ background: color }} />
                   <div className="up-body">
-                    <b>{d.customer || r.Source || 'Entry'}</b>
+                    <b>{d.customer || d.supplier || d.category || r.Source || 'Entry'}</b>
                     <small>{r.Sheet || '—'} · {fmtTime(r.Timestamp)}</small>
                   </div>
                   {amount > 0 && <span className="up-amount">{fmtINR(amount)}</span>}
@@ -154,7 +151,7 @@ export default function Dashboard() {
                   const d = parseJSON(r.Details);
                   return (
                     <tr key={i}>
-                      <td><b>{d.customer || d['Customer Name'] || '—'}</b><small className="cell-sub">{fmtTime(r.Timestamp)}</small></td>
+                      <td><b>{d.customer || d.supplier || d.category || d['Customer Name'] || '—'}</b><small className="cell-sub">{fmtTime(r.Timestamp)}</small></td>
                       <td><span className="sheet-pill" style={{ color: SHEET_COLOR[r.Sheet] || '#64748b' }}>{r.Sheet || '—'}</span></td>
                       <td className="muted">{summarizeDetails(r.Details)}</td>
                       <td><span className={`badge ${r.Status || 'unknown'}`}>{r.Status || 'unknown'}</span></td>

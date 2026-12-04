@@ -5,6 +5,9 @@ import { shrinkImage } from '../lib/image.js';
 const EXAMPLES = [
   'ABC Industries ne 50000 rupaye payment kiye, UPI se, ref UPI123',
   'Aaj ABC Industries ka 5000 litre LDO supply hua, rate 65 rupaye',
+  'Ram Traders se 500 kg wheat kharida, rate 25, total 12500, bill no 88',
+  'Aaj bijli ka bill 8500 rupaye diya, category bijli',
+  'Aaj 120 bag atta bana, stock me 40 bag bacha',
 ];
 
 const LANGS = [
@@ -115,7 +118,7 @@ export default function Entry() {
   return (
     <section className="page">
       <h1>New Entry</h1>
-      <p className="lead">Bolkar, likhkar ya bill ki photo lekar entry banao. Pehle preview dikhega, save uske baad hi hoga.</p>
+      <p className="lead">Raise Mill ki entry bolkar, likhkar ya bill ki photo lekar banao. Pehle preview dikhega, save uske baad hi hoga.</p>
 
       <form onSubmit={handlePreview} className="card">
         <div className="input-head">
@@ -137,7 +140,7 @@ export default function Entry() {
         <textarea
           value={instruction}
           onChange={(e) => setInstruction(e.target.value)}
-          placeholder={listening ? 'Bolo... sun raha hoon' : 'Jaise: ABC Industries ne 50000 rupaye payment kiye, UPI se...'}
+          placeholder={listening ? 'Bolo... sun raha hoon' : 'Jaise: Ram Traders se 500 kg wheat kharida, rate 25...'}
           disabled={busy}
         />
 
@@ -177,7 +180,7 @@ export default function Entry() {
         <div className="chips-row">
           {EXAMPLES.map((ex) => (
             <button key={ex} type="button" className="secondary chip-btn" onClick={() => setInstruction(ex)} disabled={busy}>
-              {ex.length > 36 ? ex.slice(0, 36) + '…' : ex}
+              {ex.length > 34 ? ex.slice(0, 34) + '…' : ex}
             </button>
           ))}
         </div>

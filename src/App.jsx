@@ -31,7 +31,7 @@ export default function App() {
       <aside className="sidebar">
         <div className="logo">
           <span className="logo-mark" />
-          <span>Smart Entry</span>
+          <span>Raise Mill</span>
         </div>
         <nav className="nav">
           {NAV.map((n) => (
@@ -43,7 +43,7 @@ export default function App() {
         </nav>
         <div className="side-card">
           <strong>Naya entry?</strong>
-          <p>Text likho, preview dekho, phir save karo.</p>
+          <p>Bolo, likho ya bill ki photo lo. Preview dekho, phir save karo.</p>
           <NavLink to="/entry" className="side-btn">New Entry →</NavLink>
         </div>
       </aside>
@@ -60,7 +60,7 @@ export default function App() {
               <div className="avatar">SE</div>
               <div>
                 <b>Admin</b>
-                <small>Smart Entry</small>
+                <small>Raise Mill</small>
               </div>
             </div>
           </div>

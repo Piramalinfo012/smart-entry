@@ -34,8 +34,13 @@ export function summarizeDetails(text) {
   const d = parseJSON(text);
   const parts = [];
   if (d.customer) parts.push(d.customer);
+  if (d.supplier) parts.push(d.supplier);
+  if (d.category) parts.push(d.category);
+  if (d.description) parts.push(d.description);
   if (d.payment_amount ?? d.total_amount) parts.push(fmtINR(toNumber(d.payment_amount ?? d.total_amount)));
   if (d.product) parts.push(d.product);
+  if (d.produced_qty) parts.push(`${d.produced_qty} produced`);
+  if (d.stock_left) parts.push(`stock ${d.stock_left}`);
   if (d.quantity) parts.push(`${d.quantity} qty`);
   if (d.payment_mode) parts.push(d.payment_mode);
   if (d.transaction_ref) parts.push(`ref ${d.transaction_ref}`);

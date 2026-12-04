@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { fetchData } from '../api.js';
 import Table from '../components/Table.jsx';
 
-const TABS = ['sales', 'payments', 'customers', 'log'];
+const TABS = ['sales', 'purchases', 'expenses', 'production', 'payments', 'customers', 'log'];
 
 export default function Entries() {
   const [data, setData] = useState(null);
@@ -26,7 +26,7 @@ export default function Entries() {
   return (
     <section className="page">
       <h1>Entries</h1>
-      <p className="lead">Sheet ki sari entries, tab ke hisaab se.</p>
+      <p className="lead">Raise Mill ki sari entries, tab ke hisaab se.</p>
       <div className="tabs">
         {TABS.map((t) => (
           <button key={t} className={t === tab ? 'active' : ''} onClick={() => setTab(t)}>
