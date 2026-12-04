@@ -43,8 +43,10 @@ export function summarizeDetails(text) {
   return parts.length ? parts.join(' · ') : '—';
 }
 
+// dd-mm-yyyy hh:mm in local time.
 export function fmtTime(value) {
   const d = new Date(value);
   if (isNaN(d)) return String(value ?? '');
-  return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
