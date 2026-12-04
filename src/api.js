@@ -20,10 +20,16 @@ async function request(path, options = {}) {
 }
 
 // Sends text instruction to Gemini via n8n; returns a preview (not saved yet).
-export function extractEntry(instruction) {
+// image is optional: { base64, mime } from shrinkImage().
+export function extractEntry(instruction, image) {
+  const body = { instruction };
+  if (image) {
+    body.image = image.base64;
+    body.mime = image.mime;
+  }
   return request('/smart-entry/extract', {
     method: 'POST',
-    body: JSON.stringify({ instruction }),
+    body: JSON.stringify(body),
   });
 }
 

@@ -1,26 +1,86 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { extractEntry, saveEntry } from '../api.js';
+import { shrinkImage } from '../lib/image.js';
 
 const EXAMPLES = [
   'ABC Industries ne 50000 rupaye payment kiye, UPI se, ref UPI123',
   'Aaj ABC Industries ka 5000 litre LDO supply hua, rate 65 rupaye',
 ];
 
+const LANGS = [
+  { code: 'en-IN', label: 'English / Hinglish' },
+  { code: 'hi-IN', label: 'हिंदी' },
+];
+
+const SpeechRecognition = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
+
 export default function Entry() {
   const [instruction, setInstruction] = useState('');
+  const [image, setImage] = useState(null); // { base64, mime, preview }
   const [preview, setPreview] = useState(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
+  const [listening, setListening] = useState(false);
+  const [lang, setLang] = useState('en-IN');
+  const recRef = useRef(null);
+  const fileRef = useRef(null);
+
+  // Stop the mic if the user leaves the page.
+  useEffect(() => () => recRef.current && recRef.current.stop(), []);
+
+  function toggleListening() {
+    if (listening) {
+      recRef.current && recRef.current.stop();
+      return;
+    }
+    if (!SpeechRecognition) {
+      setError('Ye browser voice input support nahi karta. Chrome ya Edge use karo.');
+      return;
+    }
+    setError(null);
+    const rec = new SpeechRecognition();
+    rec.lang = lang;
+    rec.interimResults = true;
+    rec.continuous = true;
+    const base = instruction.trim();
+    rec.onresult = (e) => {
+      let text = '';
+      for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript;
+      setInstruction((base + ' ' + text).trim());
+    };
+    rec.onerror = (e) => {
+      if (e.error !== 'no-speech' && e.error !== 'aborted') setError('Mic error: ' + e.error + '. Mic permission check karo.');
+      setListening(false);
+    };
+    rec.onend = () => setListening(false);
+    recRef.current = rec;
+    rec.start();
+    setListening(true);
+  }
+
+  async function handleFile(e) {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    setError(null);
+    try {
+      setImage(await shrinkImage(file));
+      setPreview(null);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
 
   async function handlePreview(e) {
     e.preventDefault();
-    if (!instruction.trim()) return;
+    if (!instruction.trim() && !image) return;
+    if (listening) recRef.current && recRef.current.stop();
     setBusy(true);
     setError(null);
     setMessage(null);
     try {
-      const data = await extractEntry(instruction.trim());
+      const data = await extractEntry(instruction.trim(), image);
       setPreview(data);
     } catch (err) {
       setError(err.message);
@@ -37,6 +97,7 @@ export default function Entry() {
       setMessage(res.message || 'Saved to sheet.');
       setPreview(null);
       setInstruction('');
+      setImage(null);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -49,33 +110,80 @@ export default function Entry() {
     setMessage('Cancelled. Nothing was saved.');
   }
 
+  const canPreview = (instruction.trim() || image) && !busy;
+
   return (
     <section className="page">
       <h1>New Entry</h1>
-      <p className="lead">Hindi, English ya Hinglish me likho. Pehle preview dikhega, save uske baad hi hoga.</p>
+      <p className="lead">Bolkar, likhkar ya bill ki photo lekar entry banao. Pehle preview dikhega, save uske baad hi hoga.</p>
 
       <form onSubmit={handlePreview} className="card">
+        <div className="input-head">
+          <div className="lang-switch" role="group" aria-label="Voice language">
+            {LANGS.map((l) => (
+              <button
+                key={l.code}
+                type="button"
+                className={lang === l.code ? 'active' : ''}
+                onClick={() => setLang(l.code)}
+                disabled={listening}
+              >
+                {l.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <textarea
           value={instruction}
           onChange={(e) => setInstruction(e.target.value)}
-          placeholder="Jaise: ABC Industries ne 50000 rupaye payment kiye, UPI se..."
+          placeholder={listening ? 'Bolo... sun raha hoon' : 'Jaise: ABC Industries ne 50000 rupaye payment kiye, UPI se...'}
           disabled={busy}
         />
+
+        <div className="action-row">
+          <button
+            type="button"
+            className={`pill-btn ${listening ? 'recording' : ''}`}
+            onClick={toggleListening}
+            disabled={busy}
+          >
+            <span className="mic-dot" /> {listening ? 'Rok do' : 'Bolkar likho'}
+          </button>
+          <button type="button" className="pill-btn" onClick={() => fileRef.current && fileRef.current.click()} disabled={busy}>
+            📷 Bill ki photo
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={handleFile}
+            hidden
+          />
+        </div>
+
+        {image && (
+          <div className="photo-row">
+            <img src={image.preview} alt="Bill preview" className="photo-thumb" />
+            <div>
+              <strong>Photo select ho gayi</strong>
+              <p className="muted small">Entry isi se banegi. Text bhi likh sakte ho extra detail ke liye.</p>
+              <button type="button" className="secondary" onClick={() => setImage(null)} disabled={busy}>Hatao</button>
+            </div>
+          </div>
+        )}
+
         <div className="chips-row">
           {EXAMPLES.map((ex) => (
-            <button
-              key={ex}
-              type="button"
-              className="secondary chip-btn"
-              onClick={() => setInstruction(ex)}
-              disabled={busy}
-            >
+            <button key={ex} type="button" className="secondary chip-btn" onClick={() => setInstruction(ex)} disabled={busy}>
               {ex.length > 36 ? ex.slice(0, 36) + '…' : ex}
             </button>
           ))}
         </div>
-        <button type="submit" disabled={busy || !instruction.trim()}>
-          {busy && !preview ? <><span className="spinner" /> Reading...</> : 'Preview ✨'}
+
+        <button type="submit" disabled={!canPreview}>
+          {busy && !preview ? <><span className="spinner" /> Padh raha hoon...</> : 'Preview ✨'}
         </button>
       </form>
 
