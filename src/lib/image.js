@@ -21,7 +21,7 @@ export function shrinkImage(file, maxSide = 1600, quality = 0.85) {
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error('Photo load nahi hui. Dusri photo try karo.'));
+      reject(new Error('Could not load the photo. Try another one.'));
     };
     img.src = url;
   });

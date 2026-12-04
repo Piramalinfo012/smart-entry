@@ -3,17 +3,14 @@ import { extractEntry, saveEntry } from '../api.js';
 import { shrinkImage } from '../lib/image.js';
 
 const EXAMPLES = [
-  'ABC Industries ne 50000 rupaye payment kiye, UPI se, ref UPI123',
-  'Aaj ABC Industries ka 5000 litre LDO supply hua, rate 65 rupaye',
-  'Ram Traders se 500 kg wheat kharida, rate 25, total 12500, bill no 88',
-  'Aaj bijli ka bill 8500 rupaye diya, category bijli',
-  'Aaj 120 bag atta bana, stock me 40 bag bacha',
+  'ABC Industries paid 50000 rupees by UPI, ref UPI123',
+  'Today ABC Industries received 5000 litres of LDO supply, rate 65 rupees',
+  'Bought 500 kg wheat from Ram Traders, rate 25, total 12500, bill no 88',
+  'Paid electricity bill 8500 rupees, category electricity',
+  'Made 120 bags of atta today, 40 bags left in stock',
 ];
 
-const LANGS = [
-  { code: 'en-IN', label: 'English / Hinglish' },
-  { code: 'hi-IN', label: 'हिंदी' },
-];
+const VOICE_LANG = 'en-IN';
 
 const SpeechRecognition = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
 
@@ -25,7 +22,6 @@ export default function Entry() {
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
   const [listening, setListening] = useState(false);
-  const [lang, setLang] = useState('en-IN');
   const recRef = useRef(null);
   const fileRef = useRef(null);
 
@@ -38,12 +34,12 @@ export default function Entry() {
       return;
     }
     if (!SpeechRecognition) {
-      setError('Ye browser voice input support nahi karta. Chrome ya Edge use karo.');
+      setError('This browser does not support voice input. Use Chrome or Edge.');
       return;
     }
     setError(null);
     const rec = new SpeechRecognition();
-    rec.lang = lang;
+    rec.lang = VOICE_LANG;
     rec.interimResults = true;
     rec.continuous = true;
     const base = instruction.trim();
@@ -53,7 +49,7 @@ export default function Entry() {
       setInstruction((base + ' ' + text).trim());
     };
     rec.onerror = (e) => {
-      if (e.error !== 'no-speech' && e.error !== 'aborted') setError('Mic error: ' + e.error + '. Mic permission check karo.');
+      if (e.error !== 'no-speech' && e.error !== 'aborted') setError('Microphone error: ' + e.error + '. Check microphone permission.');
       setListening(false);
     };
     rec.onend = () => setListening(false);
@@ -118,29 +114,13 @@ export default function Entry() {
   return (
     <section className="page">
       <h1>New Entry</h1>
-      <p className="lead">Raise Mill ki entry bolkar, likhkar ya bill ki photo lekar banao. Pehle preview dikhega, save uske baad hi hoga.</p>
+      <p className="lead">Create a Raise Mill entry by speaking, typing, or taking a photo of a bill. You will see a preview first. Nothing is saved until you confirm.</p>
 
       <form onSubmit={handlePreview} className="card">
-        <div className="input-head">
-          <div className="lang-switch" role="group" aria-label="Voice language">
-            {LANGS.map((l) => (
-              <button
-                key={l.code}
-                type="button"
-                className={lang === l.code ? 'active' : ''}
-                onClick={() => setLang(l.code)}
-                disabled={listening}
-              >
-                {l.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
         <textarea
           value={instruction}
           onChange={(e) => setInstruction(e.target.value)}
-          placeholder={listening ? 'Bolo... sun raha hoon' : 'Jaise: Ram Traders se 500 kg wheat kharida, rate 25...'}
+          placeholder={listening ? 'Listening... speak now' : 'For example: Bought 500 kg wheat from Ram Traders, rate 25...'}
           disabled={busy}
         />
 
@@ -151,10 +131,10 @@ export default function Entry() {
             onClick={toggleListening}
             disabled={busy}
           >
-            <span className="mic-dot" /> {listening ? 'Rok do' : 'Bolkar likho'}
+            <span className="mic-dot" /> {listening ? 'Stop' : 'Speak to enter'}
           </button>
           <button type="button" className="pill-btn" onClick={() => fileRef.current && fileRef.current.click()} disabled={busy}>
-            📷 Bill ki photo
+            📷 Bill photo
           </button>
           <input
             ref={fileRef}
@@ -170,9 +150,9 @@ export default function Entry() {
           <div className="photo-row">
             <img src={image.preview} alt="Bill preview" className="photo-thumb" />
             <div>
-              <strong>Photo select ho gayi</strong>
-              <p className="muted small">Entry isi se banegi. Text bhi likh sakte ho extra detail ke liye.</p>
-              <button type="button" className="secondary" onClick={() => setImage(null)} disabled={busy}>Hatao</button>
+              <strong>Photo selected</strong>
+              <p className="muted small">The entry will be built from this photo. You can also type extra details.</p>
+              <button type="button" className="secondary" onClick={() => setImage(null)} disabled={busy}>Remove</button>
             </div>
           </div>
         )}
@@ -186,7 +166,7 @@ export default function Entry() {
         </div>
 
         <button type="submit" disabled={!canPreview}>
-          {busy && !preview ? <><span className="spinner" /> Padh raha hoon...</> : 'Preview ✨'}
+          {busy && !preview ? <><span className="spinner" /> Reading...</> : 'Preview ✨'}
         </button>
       </form>
 
@@ -197,7 +177,7 @@ export default function Entry() {
         <div className="card">
           <div className="preview-head">
             <h2 style={{ margin: 0 }}>Preview</h2>
-            <span className="chip">Abhi save nahi hua</span>
+            <span className="chip">Not saved yet</span>
           </div>
           <dl className="kv">
             <div className="kv-row"><dt>Sheet</dt><dd>{preview.entry.sheet_hint}</dd></div>
@@ -210,7 +190,7 @@ export default function Entry() {
             ))}
           </dl>
           {preview.entry.possible_duplicate && (
-            <div className="alert warn">Ye entry duplicate lag rahi hai. Save nahi hogi.</div>
+            <div className="alert warn">This entry looks like a duplicate. It will not be saved.</div>
           )}
           <div className="actions">
             <button onClick={handleSave} disabled={busy || preview.entry.possible_duplicate}>

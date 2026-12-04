@@ -43,7 +43,7 @@ export default function Dashboard() {
 
   const a = useMemo(() => (data ? buildAnalytics(data, days) : null), [data, days]);
 
-  if (error) return <div className="alert error">Data load nahi hua: {error}</div>;
+  if (error) return <div className="alert error">Could not load data: {error}</div>;
   if (!a) return <Skeleton />;
 
   const labels = a.series.map((s) => s.label);
@@ -56,7 +56,7 @@ export default function Dashboard() {
     { label: 'Total entries', value: fmtNum(a.totalEntries), sub: `${fmtNum(a.savedCount)} saved`, spark: a.series.map((s) => s.value), color: '#3b5bdb', icon: '🧾', tint: '#e8edff' },
     { label: 'Sales value', value: fmtINR(a.totalSales), sub: 'Sales tab total', spark: a.dailySales, color: '#8b5cf6', icon: '📈', tint: '#f1e9ff' },
     { label: 'Amount received', value: fmtINR(a.totalReceived), sub: 'Payments tab total', spark: a.dailyReceived, color: '#10b981', icon: '💰', tint: '#e3f8ef' },
-    { label: 'Kharcha + kharidi', value: fmtINR(a.totalExpenses + a.totalPurchases), sub: `kharidi ${fmtINR(a.totalPurchases)} · kharcha ${fmtINR(a.totalExpenses)}`, spark: a.series.map((s) => s.value), color: '#f59e0b', icon: '🏭', tint: '#fff4de' },
+    { label: 'Expenses + purchases', value: fmtINR(a.totalExpenses + a.totalPurchases), sub: `purchases ${fmtINR(a.totalPurchases)} · expenses ${fmtINR(a.totalExpenses)}`, spark: a.series.map((s) => s.value), color: '#f59e0b', icon: '🏭', tint: '#fff4de' },
   ];
 
   return (
@@ -64,8 +64,8 @@ export default function Dashboard() {
       <div className="hero">
         <div>
           <p className="hero-greet">{greeting()} 👋</p>
-          <h1 className="hero-title">Entries ka <span>overview</span></h1>
-          <p className="lead">Aaj {fmtNum(a.todaySaved)} entries save hui. Sab kuch sheet se live aata hai.</p>
+          <h1 className="hero-title">Entries <span>overview</span></h1>
+          <p className="lead">{fmtNum(a.todaySaved)} entries saved today. Everything is live from the sheet.</p>
         </div>
         <div className="hero-shapes" aria-hidden="true">
           <span className="shape s1" /><span className="shape s2" /><span className="shape s3" />
@@ -91,7 +91,7 @@ export default function Dashboard() {
           <div className="panel-head">
             <div>
               <h2>Sales vs received</h2>
-              <p className="muted small">Har din ka paisa, last {days} din</p>
+              <p className="muted small">Daily sales and money received, last {days} days</p>
             </div>
             <div className="panel-tools">
               <span className="legend-dot" style={{ background: '#3b5bdb' }} /> <span className="muted small">Sales</span>
@@ -115,7 +115,7 @@ export default function Dashboard() {
             <h2>Latest entries</h2>
           </div>
           <ul className="upcoming">
-            {recent.length === 0 && <li className="muted">Abhi koi entry nahi hai.</li>}
+            {recent.length === 0 && <li className="muted">No entries yet.</li>}
             {recent.slice(0, 5).map((r, i) => {
               const d = parseJSON(r.Details);
               const amount = toNumber(d.payment_amount ?? d.total_amount);
@@ -146,7 +146,7 @@ export default function Dashboard() {
                 <tr><th>Customer</th><th>Sheet</th><th>Summary</th><th>Status</th></tr>
               </thead>
               <tbody>
-                {recent.length === 0 && <tr><td colSpan={4} className="muted">Koi data nahi.</td></tr>}
+                {recent.length === 0 && <tr><td colSpan={4} className="muted">No data yet.</td></tr>}
                 {recent.map((r, i) => {
                   const d = parseJSON(r.Details);
                   return (
@@ -172,11 +172,11 @@ export default function Dashboard() {
       <div className="grid-3">
         <div className="card panel">
           <div className="panel-head"><h2>Received by customer</h2></div>
-          <HBarList items={a.receivedByCustomer} color="#10b981" empty="Payments tab me abhi data nahi hai." />
+          <HBarList items={a.receivedByCustomer} color="#10b981" empty="No data in the Payments tab yet." />
         </div>
         <div className="card panel">
           <div className="panel-head"><h2>Sales by customer</h2></div>
-          <HBarList items={a.salesByCustomer} color="#3b5bdb" empty="Sales tab me abhi data nahi hai." />
+          <HBarList items={a.salesByCustomer} color="#3b5bdb" empty="No data in the Sales tab yet." />
         </div>
         <div className="card panel">
           <div className="panel-head"><h2>Entries by sheet</h2></div>

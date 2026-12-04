@@ -92,7 +92,7 @@ export function Sparkline({ values, color = '#3b5bdb' }) {
 }
 
 // Horizontal bars for ranking lists, such as customers by amount.
-export function HBarList({ items, color = '#3b5bdb', formatValue = fmtINR, empty = 'Abhi data nahi hai.' }) {
+export function HBarList({ items, color = '#3b5bdb', formatValue = fmtINR, empty = 'No data yet.' }) {
   if (!items.length) return <p className="muted">{empty}</p>;
   const max = Math.max(1, ...items.map((i) => i.value));
   return (

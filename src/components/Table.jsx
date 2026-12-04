@@ -4,7 +4,7 @@ const HIDDEN = new Set(['row_number']);
 
 // Generic table for sheet rows. Shows a readable summary for the log's Details column.
 export default function Table({ rows, limit }) {
-  if (!rows.length) return <div className="card muted">Abhi koi data nahi hai.</div>;
+  if (!rows.length) return <div className="card muted">No data yet.</div>;
   const cols = Object.keys(rows[0]).filter((c) => !HIDDEN.has(c) && !c.startsWith('__'));
   const shown = limit ? rows.slice(0, limit) : rows;
   return (

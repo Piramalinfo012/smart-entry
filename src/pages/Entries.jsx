@@ -13,7 +13,7 @@ export default function Entries() {
     fetchData().then(setData).catch((e) => setError(e.message));
   }, []);
 
-  if (error) return <div className="alert error">Data load nahi hua: {error}</div>;
+  if (error) return <div className="alert error">Could not load data: {error}</div>;
   if (!data) {
     return (
       <section className="page">
@@ -26,7 +26,7 @@ export default function Entries() {
   return (
     <section className="page">
       <h1>Entries</h1>
-      <p className="lead">Raise Mill ki sari entries, tab ke hisaab se.</p>
+      <p className="lead">All Raise Mill entries, grouped by tab.</p>
       <div className="tabs">
         {TABS.map((t) => (
           <button key={t} className={t === tab ? 'active' : ''} onClick={() => setTab(t)}>

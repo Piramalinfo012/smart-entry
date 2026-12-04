@@ -42,8 +42,8 @@ export default function App() {
           ))}
         </nav>
         <div className="side-card">
-          <strong>Naya entry?</strong>
-          <p>Bolo, likho ya bill ki photo lo. Preview dekho, phir save karo.</p>
+          <strong>New entry?</strong>
+          <p>Speak, type, or take a photo of a bill. Check the preview, then save.</p>
           <NavLink to="/entry" className="side-btn">New Entry →</NavLink>
         </div>
       </aside>

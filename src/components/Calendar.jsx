@@ -43,7 +43,7 @@ export default function Calendar({ activeDays }) {
           const isToday = key === todayKey;
           const hasEntry = active.has(key);
           return (
-            <span key={key} className={`cal-day${isToday ? ' today' : ''}`} title={hasEntry ? 'Entry hai' : ''}>
+            <span key={key} className={`cal-day${isToday ? ' today' : ''}`} title={hasEntry ? 'Has entries' : ''}>
               {d}
               {hasEntry && <i className="cal-dot" />}
             </span>
