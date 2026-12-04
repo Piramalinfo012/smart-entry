@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchData } from '../api.js';
-import { Table } from './Dashboard.jsx';
+import Table from '../components/Table.jsx';
 
 const TABS = ['sales', 'payments', 'customers', 'log'];
 

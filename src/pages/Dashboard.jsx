@@ -1,89 +1,120 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { fetchData } from '../api.js';
+import { buildAnalytics } from '../lib/analytics.js';
+import { fmtINR, fmtNum } from '../lib/format.js';
+import { BarChart, Donut, HBarList } from '../components/Charts.jsx';
+import Table from '../components/Table.jsx';
 
-function sum(rows, key) {
-  return rows.reduce((acc, r) => acc + (Number(String(r[key] ?? '').replace(/,/g, '')) || 0), 0);
+const RANGES = [7, 14, 30];
+
+const STATUS_COLORS = {
+  saved: '#34d399',
+  duplicate: '#fbbf24',
+  error: '#f87171',
+  cancelled: '#8b95b2',
+  unknown: '#5b6786',
+};
+
+function Skeleton() {
+  return (
+    <section className="page">
+      <h1>Admin Dashboard</h1>
+      <div className="card"><div className="skeleton" /><div className="skeleton" style={{ width: '60%' }} /></div>
+    </section>
+  );
 }
-
-function fmt(n) {
-  return Number(n || 0).toLocaleString('en-IN');
-}
-
-const STATS = [
-  { key: 'sales', label: 'Total Sales', icon: '📈', color: '#7c5cff' },
-  { key: 'received', label: 'Total Received', icon: '💰', color: '#34d399' },
-  { key: 'outstanding', label: 'Outstanding', icon: '⏳', color: '#fbbf24' },
-  { key: 'customers', label: 'Customers', icon: '👥', color: '#22d3ee' },
-];
 
 export default function Dashboard() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  const [days, setDays] = useState(14);
 
   useEffect(() => {
     fetchData().then(setData).catch((e) => setError(e.message));
   }, []);
 
+  const a = useMemo(() => (data ? buildAnalytics(data, days) : null), [data, days]);
+
   if (error) return <div className="alert error">Data load nahi hua: {error}</div>;
-  if (!data) {
-    return (
-      <section className="page">
-        <h1>Dashboard</h1>
-        <div className="card"><div className="skeleton" /><div className="skeleton" style={{ width: '60%' }} /></div>
-      </section>
-    );
-  }
+  if (!a) return <Skeleton />;
 
-  const sales = data.sales || [];
-  const payments = data.payments || [];
-  const customers = data.customers || [];
-  const log = data.log || [];
+  const kpis = [
+    { label: 'Total entries', value: fmtNum(a.totalEntries), icon: '🧾', color: '#7c5cff' },
+    { label: 'Sales value', value: fmtINR(a.totalSales), icon: '📈', color: '#5b8cff' },
+    { label: 'Amount received', value: fmtINR(a.totalReceived), icon: '💰', color: '#34d399' },
+    { label: 'Saved / issues', value: `${fmtNum(a.savedCount)} / ${fmtNum(a.issueCount)}`, icon: '⚠️', color: '#fbbf24' },
+  ];
 
-  const totalSales = sum(sales, 'Total Amount');
-  const totalReceived = sum(payments, 'Amount Received');
-  const values = {
-    sales: totalSales,
-    received: totalReceived,
-    outstanding: totalSales - totalReceived,
-    customers: customers.length,
-  };
+  const statusParts = a.statusCounts.map((s) => ({
+    label: s.label,
+    value: s.value,
+    color: STATUS_COLORS[s.label] || STATUS_COLORS.unknown,
+  }));
+
+  const sheetParts = [
+    { label: 'Sales', value: a.entriesBySheet[0].value, color: '#7c5cff' },
+    { label: 'Payments', value: a.entriesBySheet[1].value, color: '#22d3ee' },
+    { label: 'Customers', value: a.entriesBySheet[2].value, color: '#f472b6' },
+  ];
 
   return (
     <section className="page">
-      <h1>Dashboard</h1>
-      <p className="lead">Aaj ka overview. Har entry ke saath ye apne aap update hota hai.</p>
+      <div className="page-head">
+        <div>
+          <h1>Admin Dashboard</h1>
+          <p className="lead">Sab entries ka live overview, sheet aur customer ke hisaab se.</p>
+        </div>
+        <div className="seg">
+          {RANGES.map((r) => (
+            <button key={r} className={r === days ? 'active' : ''} onClick={() => setDays(r)}>
+              Last {r} days
+            </button>
+          ))}
+        </div>
+      </div>
 
       <div className="stats">
-        {STATS.map((s, i) => (
-          <div key={s.key} className="card stat" style={{ '--c': s.color, animationDelay: `${i * 80}ms` }}>
-            <div className="stat-icon">{s.icon}</div>
-            <span>{s.label}</span>
-            <strong>{s.key === 'customers' ? values[s.key] : fmt(values[s.key])}</strong>
+        {kpis.map((k, i) => (
+          <div key={k.label} className="card stat" style={{ '--c': k.color, animationDelay: `${i * 80}ms` }}>
+            <div className="stat-icon">{k.icon}</div>
+            <span>{k.label}</span>
+            <strong>{k.value}</strong>
           </div>
         ))}
       </div>
 
-      <h2>Recent activity</h2>
-      <Table rows={log.slice(-10).reverse()} />
-    </section>
-  );
-}
+      <div className="grid-2">
+        <div className="card panel span-2">
+          <div className="panel-head">
+            <h2>Entries per day</h2>
+            <span className="muted small">saved entries, last {days} din</span>
+          </div>
+          <BarChart data={a.series} color="#7c5cff" />
+        </div>
 
-export function Table({ rows }) {
-  if (!rows.length) return <div className="card muted">Abhi koi data nahi hai.</div>;
-  const cols = Object.keys(rows[0]);
-  return (
-    <div className="table-wrap">
-      <table>
-        <thead><tr>{cols.map((c) => <th key={c}>{c}</th>)}</tr></thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={i} style={{ animationDelay: `${i * 40}ms` }}>
-              {cols.map((c) => <td key={c}>{r[c] ?? ''}</td>)}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        <div className="card panel">
+          <div className="panel-head"><h2>Entries by sheet</h2></div>
+          <Donut parts={sheetParts} centerLabel="entries" centerValue={fmtNum(a.totalEntries)} />
+        </div>
+
+        <div className="card panel">
+          <div className="panel-head"><h2>Status</h2></div>
+          <Donut parts={statusParts.length ? statusParts : [{ label: 'none', value: 0, color: '#333' }]} centerLabel="log rows" centerValue={fmtNum(a.savedCount + a.issueCount)} />
+        </div>
+
+        <div className="card panel">
+          <div className="panel-head"><h2>Amount received by customer</h2></div>
+          <HBarList items={a.receivedByCustomer} color="#34d399" empty="Payments tab me abhi data nahi hai." />
+        </div>
+
+        <div className="card panel">
+          <div className="panel-head"><h2>Sales value by customer</h2></div>
+          <HBarList items={a.salesByCustomer} color="#7c5cff" empty="Sales tab me abhi data nahi hai." />
+        </div>
+      </div>
+
+      <h2>Recent activity</h2>
+      <Table rows={(data.log || []).slice(-10).reverse()} />
+    </section>
   );
 }
