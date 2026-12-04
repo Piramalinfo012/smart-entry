@@ -14,15 +14,23 @@ export default function Entries() {
   }, []);
 
   if (error) return <div className="alert error">Data load nahi hua: {error}</div>;
-  if (!data) return <p className="muted">Loading...</p>;
+  if (!data) {
+    return (
+      <section className="page">
+        <h1>Entries</h1>
+        <div className="card"><div className="skeleton" /><div className="skeleton" style={{ width: '70%' }} /></div>
+      </section>
+    );
+  }
 
   return (
-    <section>
+    <section className="page">
       <h1>Entries</h1>
+      <p className="lead">Sheet ki sari entries, tab ke hisaab se.</p>
       <div className="tabs">
         {TABS.map((t) => (
-          <button key={t} className={t === tab ? '' : 'secondary'} onClick={() => setTab(t)}>
-            {t[0].toUpperCase() + t.slice(1)} ({(data[t] || []).length})
+          <button key={t} className={t === tab ? 'active' : ''} onClick={() => setTab(t)}>
+            {t[0].toUpperCase() + t.slice(1)} <span className="muted">({(data[t] || []).length})</span>
           </button>
         ))}
       </div>

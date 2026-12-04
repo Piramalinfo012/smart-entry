@@ -7,7 +7,10 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand">Smart Entry</div>
+        <div className="brand">
+          <span className="brand-dot" />
+          <span className="brand-text">Smart Entry</span>
+        </div>
         <nav>
           <NavLink to="/" end>Dashboard</NavLink>
           <NavLink to="/entry">New Entry</NavLink>
